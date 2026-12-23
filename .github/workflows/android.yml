@@ -33,6 +33,25 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython==0.29.37
 
+      - name: Fix Buildozer preview version selection
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          path = Path(android.__file__)
+          source = path.read_text()
+
+          old = "build_tools_versions.append(parse(version))"
+          new = "if not parse(version).is_prerelease:\n                build_tools_versions.append(parse(version))"
+
+          if old not in source:
+              raise SystemExit("Could not find expected Buildozer code")
+
+          path.write_text(source.replace(old, new, 1))
+          print("Buildozer patch applied successfully")
+          PY
+
       - name: Build APK
         run: yes | buildozer -v android debug
 
